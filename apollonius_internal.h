@@ -1,10 +1,11 @@
 #ifndef APOLLONIUS_INTERNAL_H
 #define APOLLONIUS_INTERNAL_H
 
-#include "apollonius.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "apollonius.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -36,7 +37,7 @@ typedef enum {
 /* --- internal point/line/circle utilities --- */
 apo_point apo_point_invalid(void);
 apo_point apo_point_undefined(void);
-apo_line  apo_line_undefined(void);
+apo_line apo_line_undefined(void);
 
 void apo_point_set(apo_point *p, double x, double y);
 void apo_point_set_polar(apo_point *p, double radius, double angle);
@@ -44,21 +45,21 @@ void apo_point_set_angle(apo_point *p, double a);
 void apo_point_set_mag(apo_point *p, double m);
 
 double apo_point_angle_to(apo_point a, apo_point b);
-int    apo_point_get_unique(apo_point *vecs, int n, apo_point *out);
+int apo_point_get_unique(apo_point *vecs, int n, apo_point *out);
 
-apo_line  apo_line_make_polar(apo_point begin, double angle, double distance);
-void      apo_line_set_len(apo_line *l, double len, int from_start);
+apo_line apo_line_make_polar(apo_point begin, double angle, double distance);
+void apo_line_set_len(apo_line *l, double len, int from_start);
 apo_point apo_line_vector_to(apo_line l, apo_point p, int limited);
-apo_side  apo_line_side_of_point(apo_line l, apo_point p);
-void      apo_line_reverse(apo_line *l);
-int       apo_line_move_to(apo_line *l, apo_point dest);
-int       apo_line_move_by(apo_line *l, apo_point offset);
-int       apo_line_rotate(apo_line *l, double angle, apo_point center);
-void      apo_line_offset(apo_line l, double distance, apo_side side, apo_line *out1, apo_line *out2, int *n);
+apo_side apo_line_side_of_point(apo_line l, apo_point p);
+void apo_line_reverse(apo_line *l);
+int apo_line_move_to(apo_line *l, apo_point dest);
+int apo_line_move_by(apo_line *l, apo_point offset);
+int apo_line_rotate(apo_line *l, double angle, apo_point center);
+void apo_line_offset(apo_line l, double distance, apo_side side, apo_line *out1, apo_line *out2, int *n);
 
 /* --- shape (tagged union) --- */
 typedef struct {
-    int type;  /* APO_SHAPE_NULL / POINT / LINE / CIRCLE */
+    int type; /* APO_SHAPE_NULL / POINT / LINE / CIRCLE */
     union {
         apo_point point;
         apo_line line;
