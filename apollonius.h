@@ -24,115 +24,121 @@
 #define APOLLONIUS_H
 
 #ifdef __cplusplus
-extern "C"
-{
+extern "C" {
 #endif
 
-#ifdef APO_BUILD_SHARED
-#ifdef _WIN32
-#ifdef APO_LIBRARY
-#define APO_API __declspec(dllexport)
-#else
-#define APO_API __declspec(dllimport)
-#endif
-#else /* Unix */
-#define APO_API __attribute__((visibility("default")))
-#endif
-#else
+/* -- export macro ---------------------------------------------------- */
+
+#ifndef APO_API
 #define APO_API
 #endif
 
-  /**
-   * @typedef apo_t
-   * @brief Represents the Apollonius problem object.
-   * This structure contains the state and data necessary for solving the problem.
-   */
-  typedef struct apo_object apo_t;
+/* -- error codes ----------------------------------------------------- */
 
-  /**
-   * @typedef apo_solution_t
-   * @brief Represents the solution to the Apollonius problem, containing the resulting circles.
-   */
-  typedef struct apo_solution apo_solution_t;
+typedef enum {
+    APO_OK = 0,
+    APO_ERROR_NULL_POINTER,
+    APO_ERROR_FULL,
+    APO_ERROR_INSUFFICIENT,
+    APO_ERROR_NO_SOLUTION,
+    APO_ERROR_INVALID_ARGUMENT,
+    APO_ERROR_INDEX_OUT_OF_BOUNDS
+} apo_error_t;
 
-  /**
-   * @brief Initializes a new Apollonius problem instance.
-   * @return Pointer to a newly allocated Apollonius problem object, or NULL on failure.
-   */
-  APO_API apo_t* apo_init();
+/* -- point ----------------------------------------------------------- */
 
-  /**
-   * @brief Destroys an Apollonius problem object and frees associated resources.
-   * @param apo Pointer to the Apollonius problem object to destroy.
-   */
-  APO_API void apo_destroy(apo_t* apo);
+typedef struct {
+    double x;
+    double y;
+    int    valid;
+} apo_point;
 
-  /**
-   * @brief Adds a point to the Apollonius problem.
-   * @param apo Pointer to the Apollonius problem object.
-   * @param x X-coordinate of the point.
-   * @param y Y-coordinate of the point.
-   * @return 1 if the point was added successfully, 0 otherwise.
-   */
-  APO_API int apo_add_point(apo_t* apo, double x, double y);
+APO_API apo_point  apo_point_make(double x, double y);
+APO_API apo_point  apo_point_make_polar(double radius, double angle);
+APO_API apo_point  apo_point_mid(apo_point a, apo_point b);
 
-  /**
-   * @brief Adds a line to the Apollonius problem.
-   * @param apo Pointer to the Apollonius problem object.
-   * @param x1 X-coordinate of the first point on the line.
-   * @param y1 Y-coordinate of the first point on the line.
-   * @param x2 X-coordinate of the second point on the line.
-   * @param y2 Y-coordinate of the second point on the line.
-   * @return 1 if the line was added successfully, 0 otherwise.
-   */
-  APO_API int apo_add_line(apo_t* apo, double x1, double y1, double x2,
-                           double y2);
+APO_API apo_point  apo_point_add(apo_point a, apo_point b);
+APO_API apo_point  apo_point_sub(apo_point a, apo_point b);
+APO_API apo_point  apo_point_scale(apo_point a, double s);
+APO_API apo_point  apo_point_div(apo_point a, double s);
+APO_API void       apo_point_add_to(apo_point *a, apo_point b);
+APO_API void       apo_point_sub_to(apo_point *a, apo_point b);
+APO_API void       apo_point_scale_to(apo_point *a, double s);
+APO_API void       apo_point_div_to(apo_point *a, double s);
 
-  /**
-   * @brief Adds a circle to the Apollonius problem.
-   * @param apo Pointer to the Apollonius problem object.
-   * @param cx X-coordinate of the circle center.
-   * @param cy Y-coordinate of the circle center.
-   * @param r Radius of the circle.
-   * @return 1 if the circle was added successfully, 0 otherwise.
-   */
-  APO_API int apo_add_circle(apo_t* apo, double cx, double cy, double r);
+APO_API int        apo_point_eq(apo_point a, apo_point b);
+APO_API int        apo_point_eq_fuzzy(apo_point a, apo_point b);
+APO_API int        apo_point_is_valid(apo_point p);
 
-  /**
-   * @brief Solves the Apollonius problem and computes the resulting circles.
-   * @param apo Pointer to the Apollonius problem object.
-   * @param solution Pointer to a variable that will receive the solution object.
-   * @return 1 if the solution was computed successfully, 0 otherwise.
-   */
-  APO_API int apo_solve(apo_t* apo, apo_solution_t** solution);
+APO_API double     apo_point_mag(apo_point p);
+APO_API double     apo_point_angle(apo_point p);
+APO_API double     apo_point_dist(apo_point a, apo_point b);
+APO_API double     apo_point_dot(apo_point a, apo_point b);
+APO_API double     apo_point_cross(apo_point a, apo_point b);
 
-  /**
-   * @brief Destroys an Apollonius solution object and frees associated resources.
-   * @param solution Pointer to the Apollonius solution object to destroy.
-   */
-  APO_API void apo_solution_destroy(apo_solution_t* solution);
+APO_API void       apo_point_rotate(apo_point *p, double angle);
+APO_API void       apo_point_rotate_around(apo_point *p, double angle, apo_point center);
 
-  /**
-   * @brief Gets the number of circles in the solution.
-   * @param solution Pointer to the Apollonius solution object.
-   * @return Number of circles in the solution.
-   */
-  APO_API unsigned int apo_solution_get_count(const apo_solution_t* solution);
+/* -- line ------------------------------------------------------------ */
 
-  /**
-   * @brief Retrieves the details of a circle in the solution.
-   * @param solution Pointer to the Apollonius solution object.
-   * @param idx Index of the circle (0-based).
-   * @param cx Pointer to a variable to receive the X-coordinate of the circle center.
-   * @param cy Pointer to a variable to receive the Y-coordinate of the circle center.
-   * @param radius Pointer to a variable to receive the radius of the circle.
-   */
-  APO_API void apo_solution_get_circle(const apo_solution_t* solution,
-                                       unsigned int idx, double* cx,
-                                       double* cy, double* radius);
+typedef struct {
+    apo_point begin;
+    apo_point end;
+} apo_line;
+
+APO_API apo_line   apo_line_make(apo_point begin, apo_point end);
+APO_API apo_line   apo_line_make_xy(double x1, double y1, double x2, double y2);
+
+APO_API double     apo_line_angle(apo_line l);
+APO_API double     apo_line_len(apo_line l);
+APO_API apo_point  apo_line_mid(apo_line l);
+APO_API apo_point  apo_line_closest_point(apo_line l, apo_point p, int limited);
+APO_API double     apo_line_dist_to_point(apo_line l, apo_point p, int limited);
+
+/* -- circle ---------------------------------------------------------- */
+
+typedef struct {
+    apo_point center;
+    double    radius;
+} apo_circle;
+
+APO_API apo_circle apo_circle_make(double cx, double cy, double r);
+APO_API apo_circle apo_circle_make_cr(apo_point center, double r);
+APO_API apo_circle apo_circle_make_from_3_points(apo_point p1, apo_point p2, apo_point p3);
+APO_API apo_circle apo_circle_make_from_2_points(apo_point p1, apo_point p2);
+
+APO_API int        apo_circle_contains_point(apo_circle c, apo_point p);
+APO_API int        apo_point_lies_on_circle(apo_point p, apo_circle c);
+
+/* -- utility --------------------------------------------------------- */
+
+APO_API int        apo_fuzzy_eq(double a, double b);
+
+/* -- problem instance ------------------------------------------------- */
+
+typedef struct apo_object apo_t;
+typedef struct apo_solution apo_solution_t;
+
+APO_API apo_t          *apo_init(void);
+APO_API void            apo_destroy(apo_t *apo);
+APO_API apo_error_t     apo_clear(apo_t *apo);
+
+APO_API apo_error_t     apo_add_point(apo_t *apo, const apo_point *p);
+APO_API apo_error_t     apo_add_line(apo_t *apo, const apo_line *l);
+APO_API apo_error_t     apo_add_circle(apo_t *apo, const apo_circle *c);
+APO_API unsigned int    apo_get_count(const apo_t *apo);
+
+APO_API apo_error_t     apo_solve(const apo_t *apo, apo_solution_t **solution);
+APO_API void            apo_solution_destroy(apo_solution_t *solution);
+APO_API apo_error_t     apo_solution_get_count(const apo_solution_t *solution,
+                                               unsigned int *count);
+APO_API const apo_circle *apo_solution_get_circle(const apo_solution_t *solution,
+                                                   unsigned int idx);
+
+APO_API const char     *apo_version(void);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif
+#endif /* APOLLONIUS_H */

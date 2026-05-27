@@ -1852,50 +1852,62 @@ void apo_destroy(apo_t *apo)
     }
 }
 
-int apo_add_point(apo_t *apo, double x, double y)
+apo_error_t apo_clear(apo_t *apo)
 {
-    if (!apo) return 0;
-    if (apo->objects.size >= 3) return 0;
+    if (!apo) return APO_ERROR_NULL_POINTER;
 
-    apo_shape_array_push(&apo->objects,
-                          apo_shape_make_point(apo_point_make(x, y)));
-    return 1;
+    apo_shape_array_free(&apo->objects);
+    apo_shape_array_init(&apo->objects);
+    return APO_OK;
 }
 
-int apo_add_line(apo_t *apo, double x1, double y1, double x2, double y2)
+apo_error_t apo_add_point(apo_t *apo, const apo_point *p)
 {
-    if (!apo) return 0;
-    if (apo->objects.size >= 3) return 0;
+    if (!apo || !p) return APO_ERROR_NULL_POINTER;
+    if (apo->objects.size >= 3) return APO_ERROR_FULL;
+    if (!p->valid) return APO_ERROR_INVALID_ARGUMENT;
 
-    apo_shape_array_push(&apo->objects,
-                          apo_shape_make_line(apo_line_make_xy(x1, y1,
-                                                               x2, y2)));
-    return 1;
+    apo_shape_array_push(&apo->objects, apo_shape_make_point(*p));
+    return APO_OK;
 }
 
-int apo_add_circle(apo_t *apo, double cx, double cy, double r)
+apo_error_t apo_add_line(apo_t *apo, const apo_line *l)
 {
-    if (!apo) return 0;
-    if (apo->objects.size >= 3) return 0;
+    if (!apo || !l) return APO_ERROR_NULL_POINTER;
+    if (apo->objects.size >= 3) return APO_ERROR_FULL;
 
-    apo_shape_array_push(&apo->objects,
-                          apo_shape_make_circle(apo_circle_make(cx, cy, r)));
-    return 1;
+    apo_shape_array_push(&apo->objects, apo_shape_make_line(*l));
+    return APO_OK;
 }
 
-int apo_solve(apo_t *apo, apo_solution_t **solution)
+apo_error_t apo_add_circle(apo_t *apo, const apo_circle *c)
+{
+    if (!apo || !c) return APO_ERROR_NULL_POINTER;
+    if (apo->objects.size >= 3) return APO_ERROR_FULL;
+
+    apo_shape_array_push(&apo->objects, apo_shape_make_circle(*c));
+    return APO_OK;
+}
+
+unsigned int apo_get_count(const apo_t *apo)
+{
+    if (!apo) return 0;
+    return (unsigned int)apo->objects.size;
+}
+
+apo_error_t apo_solve(const apo_t *apo, apo_solution_t **solution)
 {
     apo_circle sol_buf[64];
     int n_sol;
     int i;
 
-    if (!apo) return 0;
-    if (apo->objects.size != 3) return 0;
+    if (!apo || !solution) return APO_ERROR_NULL_POINTER;
+    if (apo->objects.size != 3) return APO_ERROR_INSUFFICIENT;
 
     *solution = (apo_solution_t *)malloc(sizeof(apo_solution_t));
     if (!*solution)
     {
-        return 0;
+        return APO_ERROR_NO_SOLUTION;
     }
 
     apo_circle_array_init(&(*solution)->circles);
@@ -1908,7 +1920,10 @@ int apo_solve(apo_t *apo, apo_solution_t **solution)
 
     if (n_sol == 0)
     {
-        return 0;
+        apo_circle_array_free(&(*solution)->circles);
+        free(*solution);
+        *solution = NULL;
+        return APO_ERROR_NO_SOLUTION;
     }
 
     for (i = 0; i < n_sol; i++)
@@ -1919,7 +1934,7 @@ int apo_solve(apo_t *apo, apo_solution_t **solution)
         }
     }
 
-    return 1;
+    return APO_OK;
 }
 
 void apo_solution_destroy(apo_solution_t *solution)
@@ -1931,22 +1946,24 @@ void apo_solution_destroy(apo_solution_t *solution)
     }
 }
 
-unsigned int apo_solution_get_count(const apo_solution_t *solution)
+apo_error_t apo_solution_get_count(const apo_solution_t *solution,
+                                    unsigned int *count)
 {
-    if (!solution) return 0;
-    return (unsigned int)solution->circles.size;
+    if (!solution || !count) return APO_ERROR_NULL_POINTER;
+    *count = (unsigned int)solution->circles.size;
+    return APO_OK;
 }
 
-void apo_solution_get_circle(const apo_solution_t *solution,
-                              unsigned int idx,
-                              double *cx, double *cy, double *radius)
+const apo_circle *apo_solution_get_circle(const apo_solution_t *solution,
+                                           unsigned int idx)
 {
-    if (!solution) return;
+    if (!solution) return NULL;
+    if ((int)idx >= solution->circles.size) return NULL;
 
-    if ((int)idx < solution->circles.size)
-    {
-        *cx     = solution->circles.data[idx].center.x;
-        *cy     = solution->circles.data[idx].center.y;
-        *radius = solution->circles.data[idx].radius;
-    }
+    return &solution->circles.data[idx];
+}
+
+const char *apo_version(void)
+{
+    return "1.0.0";
 }

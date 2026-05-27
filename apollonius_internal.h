@@ -1,6 +1,7 @@
 #ifndef APOLLONIUS_INTERNAL_H
 #define APOLLONIUS_INTERNAL_H
 
+#include "apollonius.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -14,7 +15,9 @@ extern "C" {
 #define M_PI 3.14159265358979323846
 #endif
 
+#ifndef APO_TOLERANCE
 #define APO_TOLERANCE 1.0e-9
+#endif
 
 /* --- enums --- */
 typedef enum {
@@ -30,96 +33,28 @@ typedef enum {
     APO_SHAPE_CIRCLE = 2
 } apo_shape_type;
 
-/* --- point --- */
-typedef struct {
-    double x;
-    double y;
-    int valid;
-} apo_point;
-
-/* constructors */
-apo_point apo_point_make(double x, double y);
-apo_point apo_point_make_polar(double radius, double angle);
+/* --- internal point/line/circle utilities --- */
 apo_point apo_point_invalid(void);
 apo_point apo_point_undefined(void);
+apo_line  apo_line_undefined(void);
 
-/* mutators */
 void apo_point_set(apo_point *p, double x, double y);
 void apo_point_set_polar(apo_point *p, double radius, double angle);
 void apo_point_set_angle(apo_point *p, double a);
 void apo_point_set_mag(apo_point *p, double m);
 
-/* operators (return new value) */
-apo_point apo_point_add(apo_point a, apo_point b);
-apo_point apo_point_sub(apo_point a, apo_point b);
-apo_point apo_point_scale(apo_point a, double s);
-apo_point apo_point_div(apo_point a, double s);
-apo_point apo_point_mid(apo_point a, apo_point b);
-
-/* compound operators (modify in place) */
-void apo_point_add_to(apo_point *a, apo_point b);
-void apo_point_sub_to(apo_point *a, apo_point b);
-void apo_point_scale_to(apo_point *a, double s);
-void apo_point_div_to(apo_point *a, double s);
-
-/* comparison */
-int apo_point_eq(apo_point a, apo_point b);
-int apo_point_eq_fuzzy(apo_point a, apo_point b);
-int apo_point_is_valid(apo_point p);
-
-/* vector ops */
-double apo_point_mag(apo_point p);
-double apo_point_angle(apo_point p);
 double apo_point_angle_to(apo_point a, apo_point b);
-double apo_point_dist(apo_point a, apo_point b);
-double apo_point_dot(apo_point a, apo_point b);
-double apo_point_cross(apo_point a, apo_point b);
+int    apo_point_get_unique(apo_point *vecs, int n, apo_point *out);
 
-/* rotation (mutates in place) */
-void apo_point_rotate(apo_point *p, double angle);
-void apo_point_rotate_around(apo_point *p, double angle, apo_point center);
-
-/* unique (deduplicates points via fuzzy comparison, returns count) */
-int apo_point_get_unique(apo_point *vecs, int n, apo_point *out);
-
-/* --- line --- */
-typedef struct {
-    apo_point begin;
-    apo_point end;
-} apo_line;
-
-apo_line apo_line_make(apo_point begin, apo_point end);
-apo_line apo_line_make_xy(double x1, double y1, double x2, double y2);
-apo_line apo_line_make_polar(apo_point begin, double angle, double distance);
-apo_line apo_line_undefined(void);
-
-double apo_line_angle(apo_line l);
-double apo_line_len(apo_line l);
-void apo_line_set_len(apo_line *l, double len, int from_start);
-apo_point apo_line_mid(apo_line l);
-apo_point apo_line_closest_point(apo_line l, apo_point p, int limited);
-double apo_line_dist_to_point(apo_line l, apo_point p, int limited);
+apo_line  apo_line_make_polar(apo_point begin, double angle, double distance);
+void      apo_line_set_len(apo_line *l, double len, int from_start);
 apo_point apo_line_vector_to(apo_line l, apo_point p, int limited);
-apo_side apo_line_side_of_point(apo_line l, apo_point p);
-void apo_line_reverse(apo_line *l);
-int apo_line_move_to(apo_line *l, apo_point dest);
-int apo_line_move_by(apo_line *l, apo_point offset);
-int apo_line_rotate(apo_line *l, double angle, apo_point center);
-void apo_line_offset(apo_line l, double distance, apo_side side, apo_line *out1, apo_line *out2, int *n);
-
-/* --- circle --- */
-typedef struct {
-    apo_point center;
-    double radius;
-} apo_circle;
-
-apo_circle apo_circle_make(double cx, double cy, double r);
-apo_circle apo_circle_make_cr(apo_point center, double r);
-apo_circle apo_circle_make_from_3_points(apo_point p1, apo_point p2, apo_point p3);
-apo_circle apo_circle_make_from_2_points(apo_point p1, apo_point p2);
-
-int apo_circle_contains_point(apo_circle c, apo_point p);
-int apo_point_lies_on_circle(apo_point p, apo_circle c);
+apo_side  apo_line_side_of_point(apo_line l, apo_point p);
+void      apo_line_reverse(apo_line *l);
+int       apo_line_move_to(apo_line *l, apo_point dest);
+int       apo_line_move_by(apo_line *l, apo_point offset);
+int       apo_line_rotate(apo_line *l, double angle, apo_point center);
+void      apo_line_offset(apo_line l, double distance, apo_side side, apo_line *out1, apo_line *out2, int *n);
 
 /* --- shape (tagged union) --- */
 typedef struct {
